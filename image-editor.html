@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>Chỉnh sửa ảnh</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#20283a;background:#f4f6fb;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:24px}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .app{max-width:1000px;margin:auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#3568e8;color:#fff;font-size:22px}
+    h1{font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:-.04em}
+    a{color:#315fc9;text-decoration:none}
+    a:hover{text-decoration:underline}
+    .panel{background:#fff;border:1px solid #e1e6f0;border-radius:16px;box-shadow:0 6px 24px #26385b0a}
+    .editor{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(270px,.8fr);gap:16px}
+    .preview{min-height:470px;padding:18px;display:grid;place-items:center;overflow:hidden;background-color:#fff;background-image:linear-gradient(45deg,#f3f5f9 25%,transparent 25%),linear-gradient(-45deg,#f3f5f9 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#f3f5f9 75%),linear-gradient(-45deg,transparent 75%,#f3f5f9 75%);background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0}
+    #preview{display:none;max-width:100%;max-height:70vh;object-fit:contain;filter:brightness(1) contrast(1) saturate(1)}
+    .empty{text-align:center;color:#768096}
+    .empty strong{display:block;margin-bottom:7px;color:#46516a;font-size:17px}
+    .controls{padding:20px;align-self:start}
+    .controls h2{margin:0 0 17px;font-size:17px}
+    .slider{margin:19px 0}
+    .slider-head{display:flex;justify-content:space-between;margin-bottom:9px;color:#49546b;font-size:14px}
+    .slider output{color:#768096;font-variant-numeric:tabular-nums}
+    input[type=range]{width:100%;accent-color:#3568e8}
+    .buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+    .action{border:1px solid #dfe4ed;border-radius:10px;background:#fff;color:#344058;padding:10px 14px;font-size:14px;font-weight:600}
+    .action:hover{background:#f2f5fb}
+    .action.primary{background:#3568e8;border-color:#3568e8;color:#fff}
+    .action.primary:hover{background:#2858d4}
+    .action:disabled{opacity:.45;cursor:not-allowed}
+    #fileInput{display:none}
+    #status{min-height:20px;margin-top:15px;color:#768096;font-size:13px}
+    @media(max-width:760px){body{padding:14px}.editor{grid-template-columns:1fr}.preview{min-height:320px}.controls{padding:17px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand"><div class="mark" aria-hidden="true">◐</div><div><h1>Chỉnh sửa ảnh</h1><a href="index.html">← Trang chủ</a></div></div>
+      <span style="color:#768096;font-size:13px">Ảnh không được tải lên mạng</span>
+    </header>
+    <div class="editor">
+      <section class="panel preview" aria-label="Xem trước ảnh">
+        <div class="empty" id="empty"><strong>Chọn ảnh để bắt đầu</strong>Hỗ trợ các định dạng ảnh mà trình duyệt của bạn mở được.</div>
+        <img id="preview" alt="Ảnh xem trước đã chỉnh sửa">
+      </section>
+      <section class="panel controls">
+        <h2>Điều chỉnh ảnh</h2>
+        <label class="slider"><span class="slider-head"><span>Độ sáng</span><output id="brightnessValue">100%</output></span><input id="brightness" type="range" min="0" max="200" value="100"></label>
+        <label class="slider"><span class="slider-head"><span>Độ tương phản</span><output id="contrastValue">100%</output></span><input id="contrast" type="range" min="0" max="200" value="100"></label>
+        <label class="slider"><span class="slider-head"><span>Độ bão hòa</span><output id="saturateValue">100%</output></span><input id="saturate" type="range" min="0" max="200" value="100"></label>
+        <input id="fileInput" type="file" accept="image/*">
+        <div class="buttons">
+          <button id="openBtn" class="action">Mở ảnh</button>
+          <button id="resetBtn" class="action" disabled>Đặt lại</button>
+          <button id="saveBtn" class="action primary" disabled>Lưu PNG</button>
+        </div>
+        <div id="status" role="status">Chọn ảnh từ thiết bị để bắt đầu chỉnh sửa.</div>
+      </section>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const image = document.querySelector("#preview");
+      const fileInput = document.querySelector("#fileInput");
+      const sliders = ["brightness", "contrast", "saturate"].map(id => document.getElementById(id));
+      const values = ["brightnessValue", "contrastValue", "saturateValue"].map(id => document.getElementById(id));
+      const saveBtn = document.querySelector("#saveBtn");
+      const resetBtn = document.querySelector("#resetBtn");
+      const status = document.querySelector("#status");
+      let objectUrl = null;
+      let sourceName = "anh";
+
+      function updateFilters() {
+        const [brightness, contrast, saturate] = sliders.map(slider => Number(slider.value));
+        values.forEach((value, index) => { value.value = `${[brightness, contrast, saturate][index]}%`; });
+        image.style.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%)`;
+      }
+      function resetFilters() {
+        sliders.forEach(slider => { slider.value = 100; });
+        updateFilters();
+      }
+      sliders.forEach(slider => slider.addEventListener("input", updateFilters));
+      document.querySelector("#openBtn").addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          status.textContent = "Tệp đã chọn không phải là ảnh.";
+          fileInput.value = "";
+          return;
+        }
+        const nextUrl = URL.createObjectURL(file);
+        const probe = new Image();
+        probe.onload = () => {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          objectUrl = nextUrl;
+          sourceName = file.name.replace(/\.[^.]+$/, "") || "anh";
+          image.src = objectUrl;
+          image.style.display = "block";
+          document.querySelector("#empty").style.display = "none";
+          resetFilters();
+          saveBtn.disabled = false;
+          resetBtn.disabled = false;
+          status.textContent = `Đã mở ${file.name}.`;
+          fileInput.value = "";
+        };
+        probe.onerror = () => {
+          URL.revokeObjectURL(nextUrl);
+          fileInput.value = "";
+          status.textContent = "Không thể mở tệp ảnh này.";
+        };
+        probe.src = nextUrl;
+      });
+      resetBtn.addEventListener("click", () => {
+        resetFilters();
+        status.textContent = "Đã đặt lại các điều chỉnh.";
+      });
+      saveBtn.addEventListener("click", () => {
+        if (!image.complete || !image.naturalWidth) {
+          status.textContent = "Ảnh chưa sẵn sàng để lưu.";
+          return;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.filter = image.style.filter;
+        ctx.drawImage(image, 0, 0);
+        canvas.toBlob(blob => {
+          if (!blob) {
+            status.textContent = "Không thể tạo ảnh PNG để lưu.";
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `${sourceName}-da-chinh.png`;
+          link.click();
+          URL.revokeObjectURL(url);
+          status.textContent = "Đã tải ảnh PNG xuống máy.";
+        }, "image/png");
+      });
+      window.addEventListener("beforeunload", () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      });
+      updateFilters();
+    })();
+  </script>
+</body>
+</html>

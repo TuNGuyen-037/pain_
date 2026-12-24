@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>Paint Đơn Giản</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#20283a;background:#f4f6fb;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:24px}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .app{max-width:1180px;margin:auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:-.04em}
+    .brand{display:flex;align-items:center;gap:12px}
+    .mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#3568e8;color:white;font-size:23px}
+    a{color:#315fc9;text-decoration:none}
+    a:hover{text-decoration:underline}
+    .panel{background:#fff;border:1px solid #e1e6f0;border-radius:16px;box-shadow:0 6px 24px #26385b0a}
+    .toolbar{padding:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .group{display:flex;align-items:center;gap:7px}
+    .divider{height:30px;border-left:1px solid #e3e7ef}
+    .tool,.action{border:1px solid #dfe4ed;border-radius:10px;background:#fff;color:#344058;padding:9px 12px;font-size:14px;font-weight:600}
+    .tool[aria-pressed="true"]{background:#eaf0ff;border-color:#a9bef8;color:#2856c8}
+    .action:hover,.tool:hover{background:#f2f5fb}
+    .action:disabled{opacity:.42;cursor:not-allowed}
+    .action.primary{background:#3568e8;border-color:#3568e8;color:white}
+    .action.primary:hover{background:#2858d4}
+    .action.danger{color:#ba3948}
+    .color{width:36px;height:36px;border:1px solid #dfe4ed;border-radius:9px;padding:3px;background:white}
+    .swatch{width:23px;height:23px;border:2px solid #fff;outline:1px solid #d5dbe6;border-radius:50%;padding:0}
+    .swatch[aria-pressed="true"]{outline:2px solid #3568e8}
+    .size-control{display:flex;align-items:center;gap:9px;font-size:13px;color:#59647a}
+    input[type=range]{width:100px;accent-color:#3568e8}
+    #sizeValue{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+    .canvas-wrap{position:relative;margin-top:14px;height:min(68vh,680px);min-height:360px;overflow:hidden;background:#fff;border:1px solid #d9deea;border-radius:16px;box-shadow:0 8px 26px #26385b0b}
+    #canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+    .help{display:flex;justify-content:space-between;gap:12px;margin:12px 3px;color:#768096;font-size:13px}
+    #fileInput{display:none}
+    @media(max-width:720px){body{padding:14px}.toolbar{gap:9px}.divider{display:none}.group{flex-wrap:wrap}.canvas-wrap{height:62vh;min-height:320px}.help{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand"><div class="mark" aria-hidden="true">✎</div><div><h1>Paint Đơn Giản</h1><a href="index.html">← Trang chủ</a></div></div>
+      <span style="color:#768096;font-size:13px">Bản vẽ được xử lý ngay trên thiết bị</span>
+    </header>
+    <section class="panel toolbar" aria-label="Thanh công cụ">
+      <div class="group" role="group" aria-label="Công cụ vẽ">
+        <button class="tool" data-tool="brush" aria-pressed="true" title="Bút vẽ (B)">✎ Bút</button>
+        <button class="tool" data-tool="eraser" aria-pressed="false" title="Tẩy (E)">▱ Tẩy</button>
+        <button class="tool" data-tool="line" aria-pressed="false" title="Đường thẳng (L)">／ Đường</button>
+        <button class="tool" data-tool="rectangle" aria-pressed="false" title="Hình chữ nhật (R)">□ Chữ nhật</button>
+        <button class="tool" data-tool="ellipse" aria-pressed="false" title="Hình elip (O)">◯ Elip</button>
+      </div>
+      <span class="divider" aria-hidden="true"></span>
+      <div class="group" aria-label="Màu vẽ">
+        <input id="colorPicker" class="color" type="color" value="#172033" aria-label="Chọn màu">
+        <button class="swatch" data-color="#172033" style="background:#172033" aria-label="Màu đen" aria-pressed="true"></button>
+        <button class="swatch" data-color="#e5484d" style="background:#e5484d" aria-label="Màu đỏ" aria-pressed="false"></button>
+        <button class="swatch" data-color="#2878e5" style="background:#2878e5" aria-label="Màu xanh dương" aria-pressed="false"></button>
+        <button class="swatch" data-color="#24a36b" style="background:#24a36b" aria-label="Màu xanh lá" aria-pressed="false"></button>
+        <button class="swatch" data-color="#e5a817" style="background:#e5a817" aria-label="Màu vàng" aria-pressed="false"></button>
+        <button class="swatch" data-color="#9653d8" style="background:#9653d8" aria-label="Màu tím" aria-pressed="false"></button>
+      </div>
+      <span class="divider" aria-hidden="true"></span>
+      <label class="size-control" for="brushSize">Cỡ nét <input id="brushSize" type="range" min="1" max="50" value="5"><span id="sizeValue">5 px</span></label>
+      <span class="divider" aria-hidden="true"></span>
+      <div class="group">
+        <button id="openBtn" class="action" title="Mở ảnh (Ctrl+O)">Mở ảnh</button>
+        <input id="fileInput" type="file" accept="image/*">
+        <button id="undoBtn" class="action" title="Hoàn tác (Ctrl+Z)" disabled>↶ Hoàn tác</button>
+        <button id="redoBtn" class="action" title="Làm lại (Ctrl+Y)" disabled>↷ Làm lại</button>
+        <button id="clearBtn" class="action danger" title="Xóa toàn bộ">Xóa</button>
+        <button id="saveBtn" class="action primary" title="Lưu ảnh PNG (Ctrl+S)">Lưu PNG</button>
+      </div>
+    </section>
+    <div class="canvas-wrap"><canvas id="canvas" aria-label="Vùng vẽ"></canvas></div>
+    <div class="help"><span id="status" role="status">Sẵn sàng — chọn công cụ và bắt đầu vẽ.</span><span>Kéo chuột hoặc chạm để vẽ · Ctrl+Z hoàn tác</span></div>
+  </main>
+  <script>
+    (() => {
+      const canvas = document.querySelector("#canvas");
+      const wrap = document.querySelector(".canvas-wrap");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const colorPicker = document.querySelector("#colorPicker");
+      const sizeInput = document.querySelector("#brushSize");
+      const sizeValue = document.querySelector("#sizeValue");
+      const undoBtn = document.querySelector("#undoBtn");
+      const redoBtn = document.querySelector("#redoBtn");
+      const fileInput = document.querySelector("#fileInput");
+      const status = document.querySelector("#status");
+      const maxHistory = 20;
+      let history = [];
+      let historyIndex = -1;
+      let tool = "brush";
+      let color = colorPicker.value;
+      let size = Number(sizeInput.value);
+      let drawing = false;
+      let start = null;
+      let strokeState = null;
+      let restoreSequence = 0;
+      let resizeObserver;
+
+      function dimensions() {
+        const rect = canvas.getBoundingClientRect();
+        return { width: rect.width, height: rect.height, dpr: window.devicePixelRatio || 1 };
+      }
+
+      function paintWhite() {
+        const { width, height } = dimensions();
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        return { width, height };
+      }
+
+      function resizeCanvas(preserve = true) {
+        const { width, height, dpr } = dimensions();
+        if (!width || !height) return;
+        const old = document.createElement("canvas");
+        if (preserve && canvas.width && canvas.height) {
+          old.width = canvas.width;
+          old.height = canvas.height;
+          old.getContext("2d").drawImage(canvas, 0, 0);
+        }
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, width, height);
+        if (old.width) ctx.drawImage(old, 0, 0, old.width, old.height, 0, 0, width, height);
+        if (history.length) updateHistoryButtons();
+        else saveState();
+      }
+
+      function saveState() {
+        history = history.slice(0, historyIndex + 1);
+        history.push(canvas.toDataURL("image/png"));
+        if (history.length > maxHistory) history.shift();
+        historyIndex = history.length - 1;
+        updateHistoryButtons();
+      }
+
+      function updateHistoryButtons() {
+        undoBtn.disabled = historyIndex <= 0;
+        redoBtn.disabled = historyIndex >= history.length - 1;
+      }
+
+      function restoreState(index) {
+        if (index < 0 || index >= history.length) return;
+        historyIndex = index;
+        const sequence = ++restoreSequence;
+        const image = new Image();
+        image.onload = () => {
+          if (sequence !== restoreSequence) return;
+          const { width, height } = dimensions();
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(image, 0, 0, width, height);
+          updateHistoryButtons();
+        };
+        image.onerror = () => { status.textContent = "Không thể khôi phục trạng thái bản vẽ."; };
+        image.src = history[index];
+        updateHistoryButtons();
+      }
+
+      function updateStatus(text) { status.textContent = text; }
+
+      function setTool(next) {
+        tool = next;
+        document.querySelectorAll("[data-tool]").forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.tool === tool));
+        });
+        canvas.style.cursor = tool === "text" ? "text" : "crosshair";
+      }
+
+      function point(event) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      }
+
+      function configureStroke() {
+        ctx.lineWidth = size;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = tool === "eraser" ? "#fff" : color;
+        ctx.fillStyle = tool === "eraser" ? "#fff" : color;
+      }
+
+      function drawShape(from, to) {
+        const left = Math.min(from.x, to.x);
+        const top = Math.min(from.y, to.y);
+        const width = Math.abs(to.x - from.x);
+        const height = Math.abs(to.y - from.y);
+        ctx.beginPath();
+        if (tool === "line") {
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(to.x, to.y);
+        } else if (tool === "rectangle") {
+          ctx.rect(left, top, width, height);
+        } else {
+          ctx.ellipse(left + width / 2, top + height / 2, Math.max(width / 2, .5), Math.max(height / 2, .5), 0, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+      }
+
+      canvas.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        canvas.setPointerCapture(event.pointerId);
+        drawing = true;
+        start = point(event);
+        configureStroke();
+        if (tool === "brush" || tool === "eraser") {
+          ctx.beginPath();
+          ctx.arc(start.x, start.y, size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          strokeState = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        }
+      });
+
+      canvas.addEventListener("pointermove", event => {
+        if (!drawing) return;
+        event.preventDefault();
+        const current = point(event);
+        configureStroke();
+        if (tool === "brush" || tool === "eraser") {
+          ctx.beginPath();
+          ctx.moveTo(start.x, start.y);
+          ctx.lineTo(current.x, current.y);
+          ctx.stroke();
+          start = current;
+        } else {
+          ctx.putImageData(strokeState, 0, 0);
+          drawShape(start, current);
+        }
+      });
+
+      function finishDrawing(event) {
+        if (!drawing) return;
+        if (event && event.type === "pointerup") {
+          const end = point(event);
+          configureStroke();
+          if (tool === "brush" || tool === "eraser") {
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.lineTo(end.x, end.y);
+            ctx.stroke();
+          } else {
+            ctx.putImageData(strokeState, 0, 0);
+            drawShape(start, end);
+          }
+        }
+        if (event && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+        drawing = false;
+        strokeState = null;
+        saveState();
+      }
+      canvas.addEventListener("pointerup", finishDrawing);
+      canvas.addEventListener("pointercancel", finishDrawing);
+
+      document.querySelectorAll("[data-tool]").forEach(button => button.addEventListener("click", () => setTool(button.dataset.tool)));
+      document.querySelectorAll("[data-color]").forEach(button => button.addEventListener("click", () => {
+        color = button.dataset.color;
+        colorPicker.value = color;
+        document.querySelectorAll("[data-color]").forEach(swatch => swatch.setAttribute("aria-pressed", String(swatch === button)));
+        setTool("brush");
+      }));
+      colorPicker.addEventListener("input", () => {
+        color = colorPicker.value;
+        document.querySelectorAll("[data-color]").forEach(swatch => swatch.setAttribute("aria-pressed", String(swatch.dataset.color.toLowerCase() === color.toLowerCase())));
+        setTool("brush");
+      });
+      sizeInput.addEventListener("input", () => {
+        size = Number(sizeInput.value);
+        sizeValue.textContent = `${size} px`;
+      });
+      undoBtn.addEventListener("click", () => restoreState(historyIndex - 1));
+      redoBtn.addEventListener("click", () => restoreState(historyIndex + 1));
+      document.querySelector("#clearBtn").addEventListener("click", () => {
+        if (!window.confirm("Xóa toàn bộ nội dung bản vẽ?")) return;
+        paintWhite();
+        saveState();
+        updateStatus("Đã xóa bản vẽ.");
+      });
+      document.querySelector("#openBtn").addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          updateStatus("Tệp đã chọn không phải là ảnh.");
+          fileInput.value = "";
+          return;
+        }
+        const image = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        image.onload = () => {
+          const { width, height } = dimensions();
+          paintWhite();
+          const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight, 1);
+          const drawWidth = image.naturalWidth * scale;
+          const drawHeight = image.naturalHeight * scale;
+          ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+          URL.revokeObjectURL(objectUrl);
+          saveState();
+          updateStatus(`Đã mở ${file.name}.`);
+          fileInput.value = "";
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          fileInput.value = "";
+          updateStatus("Không thể mở tệp ảnh này.");
+        };
+        image.src = objectUrl;
+      });
+      document.querySelector("#saveBtn").addEventListener("click", () => {
+        canvas.toBlob(blob => {
+          if (!blob) {
+            updateStatus("Không thể tạo ảnh PNG để lưu.");
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `ban-ve-${new Date().toISOString().slice(0, 10)}.png`;
+          link.click();
+          URL.revokeObjectURL(url);
+          updateStatus("Đã tải bản vẽ PNG xuống máy.");
+        }, "image/png");
+      });
+
+      document.addEventListener("keydown", event => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+        const key = event.key.toLowerCase();
+        if (key === "z") {
+          event.preventDefault();
+          restoreState(historyIndex + (event.shiftKey ? 1 : -1));
+        } else if (key === "y") {
+          event.preventDefault();
+          restoreState(historyIndex + 1);
+        } else if (key === "s") {
+          event.preventDefault();
+          document.querySelector("#saveBtn").click();
+        } else if (key === "o") {
+          event.preventDefault();
+          fileInput.click();
+        }
+      });
+      document.addEventListener("keydown", event => {
+        if (event.ctrlKey || event.metaKey || event.target.matches("input,textarea,select")) return;
+        const shortcuts = { b: "brush", e: "eraser", l: "line", r: "rectangle", o: "ellipse" };
+        if (shortcuts[event.key.toLowerCase()]) setTool(shortcuts[event.key.toLowerCase()]);
+      });
+
+      resizeObserver = new ResizeObserver(() => resizeCanvas(true));
+      resizeObserver.observe(wrap);
+      resizeCanvas(false);
+    })();
+  </script>
+</body>
+</html>
